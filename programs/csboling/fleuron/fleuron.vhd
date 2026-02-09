@@ -1,4 +1,4 @@
-library ieee;
+Library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 
@@ -9,10 +9,10 @@ use work.all;
 
 architecture fleuron of program_top is
     constant C_PROCESSING_DELAY_CLKS    : integer := 2;
-    constant C_SPRITE_WIDTH_DATA_WIDTH  : integer := 3;
-    constant C_SPRITE_MAX_WIDTH         : integer := 2 ** C_SPRITE_WIDTH_DATA_WIDTH;
-    constant C_SPRITE_HEIGHT_DATA_WIDTH : integer := 3;
-    constant C_SPRITE_MAX_HEIGHT        : integer := 2 ** C_SPRITE_HEIGHT_DATA_WIDTH;
+    constant C_GLYPH_WIDTH_DATA_WIDTH  : integer := 3;
+    constant C_GLYPH_MAX_WIDTH         : integer := 2 ** C_GLYPH_WIDTH_DATA_WIDTH;
+    constant C_GLYPH_HEIGHT_DATA_WIDTH : integer := 3;
+    constant C_GLYPH_MAX_HEIGHT        : integer := 2 ** C_GLYPH_HEIGHT_DATA_WIDTH;
 
     signal s_bypass_enable : std_logic;
     signal s_x_size        : unsigned(C_VIDEO_DATA_WIDTH - 1 downto 0);
@@ -20,9 +20,9 @@ architecture fleuron of program_top is
     signal s_y_size        : unsigned(C_VIDEO_DATA_WIDTH - 1 downto 0);
     signal s_y_size_acc    : unsigned(C_VIDEO_DATA_WIDTH - 1 downto 0);
 
-    signal s_sprite_re     : std_logic;
-    signal s_sprite_rdata  : std_logic_vector(7 downto 0);
-    signal s_sprite_raddr  : std_logic_vector(8 downto 0);
+    signal s_glyph_re     : std_logic;
+    signal s_glyph_rdata  : std_logic_vector(7 downto 0);
+    signal s_glyph_raddr  : std_logic_vector(8 downto 0);
     
     signal s_title_valid   : std_logic;
     signal s_title_luma    : unsigned(C_VIDEO_DATA_WIDTH - 1 downto 0);
@@ -52,18 +52,22 @@ begin
 
         RCLK  => clk,
         RCLKE => '1',
-        RE    => s_sprite_re,
-        RDATA => s_sprite_rdata,
-        RADDR => s_sprite_raddr
+        RE    => s_glyph_re,
+        RDATA => s_glyph_rdata,
+        RADDR => s_glyph_raddr
       );
 
     p_test_read : process(clk)
     begin
         if rising_edge(clk) then
-            s_sprite_raddr <= std_logic_vector(unsigned(s_sprite_raddr) + 1);
-            s_sprite_re <= '1';
-            s_title_luma <= (others => '1') when s_sprite_rdata(0) = '1' else (others => '0');
+          if data_in.avid = '0' then
+            s_glyph_raddr <= (others => '0');
+          else
+            s_glyph_raddr <= std_logic_vector(unsigned(s_glyph_raddr) + 1);
+            s_glyph_re <= '1';
+            s_title_luma <= (others => '1') when s_glyph_rdata(0) = '1' else (others => '0');
             s_title_valid <= '1';
+          end if;
         end if;
     end process p_test_read;
     
